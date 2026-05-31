@@ -1,0 +1,162 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net & Catch-All Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Safety Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isUserSelf(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 3. Entity-Specific Logic Validators (Validation Blueprints)
+    function isValidUser(data) {
+      return data.keys().hasAll(['userId', 'email'])
+          && data.keys().size() >= 2
+          && data.userId is string
+          && data.userId.size() <= 128
+          && data.userId == request.auth.uid
+          && data.email is string
+          && data.email.size() <= 256;
+    }
+
+    function isValidComposition(data) {
+      return data.keys().hasAll(['id', 'name', 'elements', 'ownerId'])
+          && data.id is string
+          && data.id.size() <= 128
+          && data.name is string
+          && data.name.size() <= 256
+          && data.elements is list
+          && data.elements.size() <= 50
+          && data.ownerId is string
+          && data.ownerId == request.auth.uid;
+    }
+
+    function isValidHistoryLog(data) {
+      return data.keys().hasAll(['id', 'timestamp', 'composition', 'ownerId'])
+          && data.id is string
+          && data.id.size() <= 128
+          && data.timestamp is string
+          && data.timestamp.size() <= 64
+          && data.composition is map
+          && data.ownerId is string
+          && data.ownerId == request.auth.uid;
+    }
+
+    function isValidResearchPaper(data) {
+      return data.keys().hasAll(['id', 'title', 'content', 'status', 'ownerId'])
+          && data.id is string
+          && data.id.size() <= 128
+          && data.title is string
+          && data.title.size() <= 512
+          && data.content is string
+          && data.content.size() <= 100000
+          && data.status is string
+          && (data.status == 'pending' || data.status == 'learned' || data.status == 'error')
+          && data.ownerId is string
+          && data.ownerId == request.auth.uid;
+    }
+
+    function isValidExtractedData(data) {
+      return data.keys().hasAll(['material', 'property', 'value', 'unit', 'sourceId', 'ownerId'])
+          && data.material is string
+          && data.material.size() <= 128
+          && data.property is string
+          && data.property.size() <= 128
+          && data.value is number
+          && data.unit is string
+          && data.unit.size() <= 32
+          && data.sourceId is string
+          && data.sourceId.size() <= 128
+          && data.ownerId is string
+          && data.ownerId == request.auth.uid;
+    }
+
+    // 4. Resource Match Blocks
+    match /users/{userId} {
+      allow get: if isUserSelf(userId);
+      allow create: if isUserSelf(userId) && isValidUser(incoming());
+      allow update: if isUserSelf(userId) && isValidUser(incoming())
+                       && incoming().userId == existing().userId;
+      allow delete: if false; // Profiles are permanent
+    }
+
+    match /compositions/{compositionId} {
+      allow get: if isSignedIn() && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidId(compositionId) && isValidComposition(incoming());
+      
+      allow update: if isSignedIn() && isValidId(compositionId) && isValidComposition(incoming())
+                       && isOwner(existing().ownerId)
+                       && incoming().ownerId == existing().ownerId
+                       && incoming().id == existing().id;
+                       
+      allow delete: if isSignedIn() && isOwner(existing().ownerId);
+    }
+
+    match /history/{logId} {
+      allow get: if isSignedIn() && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidId(logId) && isValidHistoryLog(incoming());
+      
+      allow update: if isSignedIn() && isValidId(logId) && isValidHistoryLog(incoming())
+                       && isOwner(existing().ownerId)
+                       && incoming().ownerId == existing().ownerId
+                       && incoming().id == existing().id;
+                       
+      allow delete: if isSignedIn() && isOwner(existing().ownerId);
+    }
+
+    match /papers/{paperId} {
+      allow get: if isSignedIn() && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidId(paperId) && isValidResearchPaper(incoming());
+      
+      allow update: if isSignedIn() && isValidId(paperId) && isValidResearchPaper(incoming())
+                       && isOwner(existing().ownerId)
+                       && incoming().ownerId == existing().ownerId
+                       && incoming().id == existing().id;
+                       
+      allow delete: if isSignedIn() && isOwner(existing().ownerId);
+    }
+
+    match /extractedData/{extractedId} {
+      allow get: if isSignedIn() && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidId(extractedId) && isValidExtractedData(incoming());
+      
+      allow update: if isSignedIn() && isValidId(extractedId) && isValidExtractedData(incoming())
+                       && isOwner(existing().ownerId)
+                       && incoming().ownerId == existing().ownerId;
+                       
+      allow delete: if isSignedIn() && isOwner(existing().ownerId);
+    }
+  }
+}

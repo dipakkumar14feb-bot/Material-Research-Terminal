@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with configuration options",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The unique user ID matching their authenticated UID" },
+        "email": { "type": "string", "description": "The email address of the user" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email"]
+    },
+    "Composition": {
+      "title": "Composition",
+      "description": "Metal and alloy material compositions structured for the material engine",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "symbol": { "type": "string" },
+              "percentage": { "type": "number" }
+            },
+            "required": ["symbol", "percentage"]
+          }
+        },
+        "analysis": {
+          "type": "object",
+          "properties": {
+            "advantages": { "type": "array", "items": { "type": "string" } },
+            "tradeOffs": { "type": "array", "items": { "type": "string" } },
+            "alternatives": { "type": "string" }
+          }
+        },
+        "ownerId": { "type": "string", "description": "The authenticated UID of the owner" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "elements", "ownerId"]
+    },
+    "HistoryLog": {
+      "title": "HistoryLog",
+      "description": "Simulation history snapshots",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "composition": { "$ref": "#/entities/Composition" },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "density": { "type": "number" },
+            "thermalConductivity": { "type": "number" },
+            "specificHeat": { "type": "number" },
+            "meltingPoint": { "type": "number" },
+            "youngsModulus": { "type": "number" },
+            "hardness": { "type": "number" },
+            "thermalExpansion": { "type": "number" },
+            "electricalConductivity": { "type": "number" },
+            "absorptivity": { "type": "number" },
+            "reflectivity": { "type": "number" },
+            "absorptionCoefficient": { "type": "number" }
+          }
+        },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "timestamp", "composition", "ownerId"]
+    },
+    "ResearchPaper": {
+      "title": "ResearchPaper",
+      "description": "Scientific papers used to optimize simulation predictions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "year": { "type": "string" },
+        "content": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "learned", "error"] },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "content", "status", "ownerId"]
+    },
+    "ExtractedData": {
+      "title": "ExtractedData",
+      "description": "Extracted dataset items referring back to research articles",
+      "type": "object",
+      "properties": {
+        "material": { "type": "string" },
+        "property": { "type": "string" },
+        "value": { "type": "number" },
+        "unit": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["material", "property", "value", "unit", "sourceId", "ownerId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Primary user profiles and configurations"
+    },
+    "/compositions/{compositionId}": {
+      "schema": "Composition",
+      "description": "User custom alloy composition configurations"
+    },
+    "/history/{logId}": {
+      "schema": "HistoryLog",
+      "description": "Historic composition and simulation prediction snapshots"
+    },
+    "/papers/{paperId}": {
+      "schema": "ResearchPaper",
+      "description": "Indexed or analyzed academic papers"
+    },
+    "/extractedData/{extractedId}": {
+      "schema": "ExtractedData",
+      "description": "Parsed physical and mechanical properties from documents"
+    }
+  }
+}

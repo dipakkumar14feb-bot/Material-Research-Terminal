@@ -1,0 +1,6 @@
+{
+  "name": "Material Research Terminal",
+  "description": "Advanced AI-powered material discovery laboratory and research learning system for alloy design, laser thermal analysis, and automated knowledge extraction from scientific papers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
